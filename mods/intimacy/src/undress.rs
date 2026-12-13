@@ -10,8 +10,7 @@
 //! - Jason (`mr1`, `0xb2dbf11f`): already carries male genitals (`0x7d49e472`) underneath his clothes.
 //! - Mandy (`fr1`, `0xde172cc1`): carries NO nude pieces in her actor file — we explicitly add:
 //!   - Mandy-tone-matched nipples: `0x768f_20fb` (slot `0x560b_fb65`, `BODYNIPPLES`)
-//!   - Shared `fr1` female genitals: `0x5ba5_864b` (slot `0xc8bc_4e01`)
-//!   - Shared `fr1` pubic hair: `0x1058_a252` (slot `0xa228_cc57`)
+//!   - Mandy-tone lower piece: `0x1ee1_efb2`, variant `v2` (slot `0xc8bc_4e01`)
 //!   and remove those added pieces + re-add every stripped clothing piece cleanly on scene exit.
 
 use std::cell::Cell;
@@ -177,7 +176,7 @@ impl FemaleNudeProfile {
             areolas: 0,
             stage_skin: 0,
             genitals: ITEM_MANDY_GENITALS,
-            genitals_variant: BASE_VARIANT,
+            genitals_variant: GENITAL_VARIANT_V2,
             pubic_hair: 0,
             is_mandy: true,
         }
@@ -326,7 +325,7 @@ const ITEM_FR1_NIPPLES: u32 = 0xC4A5_0FF5;
 const ITEM_FR1_GENITALS: u32 = 0x5BA5_864B;
 /// Mandy-tone-group `fr1` female genitals (`packs.rpf@3a60010`, parent `0x7f6c_d8ad` -> `bodygenitalsgen_fr1_008_regular_ws00_full`,
 /// lower diffuse `0x02c1b0930d8c1f3f`, byte-for-byte identical to Mandy's own `bodylowers` `0x2d33_8191`).
-const ITEM_MANDY_GENITALS: u32 = 0x1EE1_EFB2;
+const ITEM_MANDY_GENITALS: u32 = ITEM_GENITALS_LIGHT_CAU;
 /// Additional verified `fr1` skin-tone-matched `FEM_GENITALS` pieces from `packs.rpf@123e010` & `@42a1010`:
 pub const ITEM_GENITALS_LIGHT_CAU: u32 = 0x1EE1_EFB2;
 pub const ITEM_GENITALS_VICKI_TAN: u32 = 0x0D0F_4C0D;
@@ -548,7 +547,7 @@ fn required_female_pieces(profile: FemaleNudeProfile, cur_worn: &[Piece], level:
 
 /// Queues stripping `ped` down to `level`, recording every removed piece for clean exit restoration,
 /// and for female NPCs adding either Mandy's Bikini (`StripLevel::Bikini`) or skin-tone-matched
-/// nipples/areolas + `fr1` female genitals (`StripLevel::Top` / `StripLevel::Full`) with `BASE_VARIANT`.
+/// nipples/areolas + `fr1` female genitals (`StripLevel::Top` / `StripLevel::Full`) using the profile’s selected variants.
 pub fn request_strip(ped: usize, level: StripLevel, is_female: bool) {
     if level == StripLevel::None || !is_ped_live(ped) {
         return;
@@ -1809,7 +1808,15 @@ mod tests {
     fn female_nude_profiles_select_exact_streamed_genital_variants() {
         let mandy = FemaleNudeProfile::mandy();
         assert_eq!(mandy.genitals, ITEM_MANDY_GENITALS);
-        assert_eq!(mandy.genitals_variant, BASE_VARIANT);
+        assert_eq!(mandy.genitals_variant, GENITAL_VARIANT_V2);
+        let expected = Piece {
+            item: ITEM_GENITALS_LIGHT_CAU,
+            variant: GENITAL_VARIANT_V2,
+            slot: SLOT_FEMALE_GENITALS,
+        };
+        for level in [StripLevel::BottomsOnly, StripLevel::Full] {
+            assert!(required_female_pieces(mandy, &[], level).contains(&expected));
+        }
 
         let pricilla = FemaleNudeProfile::stripper(0x768F_20FB, 0x5B0D_65BE, 0, ITEM_GENITALS_LIGHT_CAU);
         assert_eq!(pricilla.genitals_variant, GENITAL_VARIANT_V2);
